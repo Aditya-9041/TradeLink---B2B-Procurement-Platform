@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Seller Dashboard | TradeLink</title><link rel="stylesheet" href="../css/shared.css"></head><body><header class="nav">
+<a class="logo" href="../index.html"><span class="logo-mark">TL</span>TradeLink</a>
+<nav class="nav-links">
+<a href="../index.html">Home</a><a href="marketplace.html">Marketplace</a><a href="buyer-dashboard.html">Buyer</a>
+<a href="seller-dashboard.html">Seller</a><a href="admin-dashboard.html">Admin</a>
+</nav>
+<select onchange="setRole(this.value)" aria-label="Demo role">
+<option>buyer</option><option>seller</option><option>admin</option><option>visitor</option>
+</select>
+</header><main class="container">
+<div class="page-head"><div><div class="breadcrumb">Seller Workspace / Overview</div><h1>Seller dashboard</h1><p>Manage listings, RFQ invitations, quotations and orders.</p></div><button class="btn primary" onclick="go('08-seller-listings.html')">＋ Manage Listings</button></div>
+<div class="grid cols-4"><div class="card metric"><small>Active listings</small><strong>18</strong><span class="badge green">2 review</span></div><div class="card metric"><small>RFQ invitations</small><strong>7</strong><span class="badge amber">3 close today</span></div><div class="card metric"><small>Quotations</small><strong>31</strong><span class="badge blue">5 shortlisted</span></div><div class="card metric"><small>Orders requiring action</small><strong>4</strong><span class="badge amber">2 new</span></div></div>
+<div class="card pad" style="margin-top:18px"><h3>RFQ invitations</h3><table class="table"><tr><th>RFQ</th><th>Material</th><th>Buyer</th><th>Quantity</th><th>Deadline</th><th>Action</th></tr><tr><td>RFQ-1048</td><td>HDPE Granules</td><td>Apex Manufacturing</td><td>15,000 kg</td><td>Sep 11</td><td><button class="btn primary" onclick="go('11-submit-quotation.html')">Quote</button></td></tr><tr><td>RFQ-1047</td><td>Copper Sheets</td><td>Nova Components</td><td>800 kg</td><td>Sep 12</td><td><button class="btn" onclick="go('11-submit-quotation.html')">View</button></td></tr></table></div>
+</main><footer class="footer">TradeLink · Frontend-only academic demonstration · Mock data and local interactions</footer><script src="../js/shared.js"></script></body></html>

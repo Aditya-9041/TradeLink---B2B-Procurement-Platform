@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create RFQ | TradeLink</title>
+    <link rel="stylesheet" href="../css/shared.css">
+    <link rel="stylesheet" href="../css/create-rfq.css">
+</head>
+<body>
+    <header class="nav">
+        <a class="logo" href="../index.html">
+            <span class="logo-mark">TL</span>TradeLink
+        </a>
+
+        <nav class="nav-links">
+            <a href="../index.html">Home</a>
+            <a href="marketplace.html">Marketplace</a>
+            <a href="buyer-dashboard.html">Buyer</a>
+            <a href="seller-dashboard.html">Seller</a>
+            <a href="admin-dashboard.html">Admin</a>
+        </nav>
+
+        <select onchange="setRole(this.value)" aria-label="Demo role">
+            <option>buyer</option>
+            <option>seller</option>
+            <option>admin</option>
+            <option>visitor</option>
+        </select>
+    </header>
+
+    <main class="container">
+        <div class="page-head">
+            <div>
+                <div class="breadcrumb">Buyer Workspace / RFQs / New</div>
+                <h1>Create an RFQ</h1>
+                <p>Four-step sourcing request workflow.</p>
+            </div>
+        </div>
+
+        <div class="stepper">
+            <div class="step active">1. Material</div>
+            <div class="step">2. Delivery</div>
+            <div class="step">3. Documents</div>
+            <div class="step">4. Review</div>
+        </div>
+
+        <div class="grid cols-2">
+            <section class="card pad">
+                <h2>Material requirement</h2>
+
+                <div class="form-grid">
+                    <div class="field">
+                        <label>RFQ title *</label>
+                        <input placeholder="HDPE Granules for injection moulding">
+                    </div>
+
+                    <div class="field">
+                        <label>Material name *</label>
+                        <input placeholder="HDPE Granules">
+                    </div>
+
+                    <div class="field">
+                        <label>Category *</label>
+                        <select>
+                            <option>Polymers</option>
+                            <option>Metals</option>
+                            <option>Chemicals</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label>Required quantity *</label>
+                        <input type="number" placeholder="15000">
+                    </div>
+
+                    <div class="field">
+                        <label>Unit *</label>
+                        <select>
+                            <option>kg</option>
+                            <option>tonnes</option>
+                            <option>litres</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label>Quality / Grade</label>
+                        <input placeholder="Injection Grade">
+                    </div>
+
+                    <div class="field span-2">
+                        <label>Technical specifications</label>
+                        <textarea
+                            rows="4"
+                            placeholder="MFI, density, colour, certification, tolerance…"
+                        ></textarea>
+                    </div>
+
+                    <div class="field span-2">
+                        <label>Acceptable alternatives</label>
+                        <textarea
+                            rows="3"
+                            placeholder="Describe acceptable substitutes"
+                        ></textarea>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button class="btn">Save as Draft</button>
+                    <button class="btn primary" onclick="go('06-rfq-details.html')">
+                        Continue →
+                    </button>
+                </div>
+            </section>
+
+            <aside class="card pad">
+                <h3>RFQ summary</h3>
+                <p class="muted">
+                    Your entered information is preserved through the workflow.
+                </p>
+                <p><b>Material:</b> Not set</p>
+                <p><b>Quantity:</b> Not set</p>
+                <p><b>Visibility:</b> Eligible sellers</p>
+
+                <div class="notice">
+                    Only authenticated buyers can create or publish RFQs.
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <footer class="footer">
+        TradeLink · Frontend-only academic demonstration · Mock data and local interactions
+    </footer>
+
+    <script src="../js/shared.js"></script>
+</body>
+</html>

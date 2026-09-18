@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Administrator Dashboard | TradeLink</title>
+    <link rel="stylesheet" href="../css/shared.css">
+  </head>
+  <body>
+    <header class="nav">
+      <a class="logo" href="../index.html"><span class="logo-mark">TL</span>TradeLink</a>
+      <nav class="nav-links">
+        <a href="../index.html">Home</a>
+        <a href="marketplace.html">Marketplace</a>
+        <a href="buyer-dashboard.html">Buyer</a>
+        <a href="seller-dashboard.html">Seller</a>
+        <a href="admin-dashboard.html">Admin</a>
+      </nav>
+      <select onchange="setRole(this.value)" aria-label="Demo role">
+        <option>buyer</option>
+        <option>seller</option>
+        <option>admin</option>
+        <option>visitor</option>
+      </select>
+    </header>
+
+    <main class="container">
+      <div class="page-head">
+        <div>
+          <div class="breadcrumb">Administration / Dashboard</div>
+          <h1>Platform administration</h1>
+          <p>Monitor users, listings, RFQs, reports and verification.</p>
+        </div>
+      </div>
+
+      <div class="grid cols-4">
+        <div class="card metric">
+          <small>Total users</small>
+          <strong>12,482</strong>
+          <span class="badge green">+8.2%</span>
+        </div>
+        <div class="card metric">
+          <small>Verified sellers</small>
+          <strong>2,184</strong>
+          <span class="badge amber">42 review</span>
+        </div>
+        <div class="card metric">
+          <small>Active listings</small>
+          <strong>18,620</strong>
+          <span class="badge amber">126 review</span>
+        </div>
+        <div class="card metric">
+          <small>Open disputes</small>
+          <strong>17</strong>
+          <span class="badge amber">3 high priority</span>
+        </div>
+      </div>
+
+      <div class="grid cols-2" style="margin-top:18px">
+        <div class="card pad">
+          <h3>RFQs created over time</h3>
+          <div style="height:170px;display:flex;align-items:end;gap:10px;padding-top:20px">
+            <div style="height:30%;background:#bcd5f3;flex:1;border-radius:5px 5px 0 0" title="30"></div>
+            <div style="height:45%;background:#bcd5f3;flex:1;border-radius:5px 5px 0 0" title="45"></div>
+            <div style="height:52%;background:#bcd5f3;flex:1;border-radius:5px 5px 0 0" title="52"></div>
+            <div style="height:66%;background:#bcd5f3;flex:1;border-radius:5px 5px 0 0" title="66"></div>
+            <div style="height:60%;background:#bcd5f3;flex:1;border-radius:5px 5px 0 0" title="60"></div>
+            <div style="height:82%;background:#bcd5f3;flex:1;border-radius:5px 5px 0 0" title="82"></div>
+            <div style="height:70%;background:#bcd5f3;flex:1;border-radius:5px 5px 0 0" title="70"></div>
+            <div style="height:92%;background:#bcd5f3;flex:1;border-radius:5px 5px 0 0" title="92"></div>
+            <div style="height:78%;background:#bcd5f3;flex:1;border-radius:5px 5px 0 0" title="78"></div>
+          </div>
+        </div>
+
+        <div class="card pad">
+          <h3>Quotation response rate</h3>
+          <strong style="font-size:50px">78%</strong>
+          <p class="muted">+4.6% vs previous month</p>
+          <span class="badge green">Healthy marketplace activity</span>
+        </div>
+      </div>
+
+      <div class="card pad" style="margin-top:18px">
+        <h3>Moderation queue</h3>
+        <table class="table">
+          <tr>
+            <th>Type</th>
+            <th>Entity</th>
+            <th>Reason</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+          <tr>
+            <td>Listing</td>
+            <td>Industrial Solvent — Toluene</td>
+            <td>Document review</td>
+            <td><span class="badge blue">Pending</span></td>
+            <td><button class="btn" onclick="demoAction('Listing approved')">Review</button></td>
+          </tr>
+          <tr>
+            <td>Business</td>
+            <td>NorthStar Components</td>
+            <td>Verification</td>
+            <td><span class="badge blue">Pending</span></td>
+            <td><button class="btn" onclick="demoAction('Verification approved')">Review</button></td>
+          </tr>
+          <tr>
+            <td>Report</td>
+            <td>Seller message thread</td>
+            <td>Buyer report</td>
+            <td><span class="badge amber">Investigating</span></td>
+            <td><button class="btn" onclick="demoAction('Report opened')">Review</button></td>
+          </tr>
+        </table>
+      </div>
+    </main>
+
+    <footer class="footer">
+      TradeLink · Frontend-only demo
+    </footer>
+    <script src="../js/shared.js"></script>
+  </body>
+</html>

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marketplace | TradeLink</title>
+    <link rel="stylesheet" href="../css/shared.css">
+    <link rel="stylesheet" href="../css/materials.css">
+</head>
+
+<body>
+    <header class="nav">
+        <a class="logo" href="../index.html">
+            <span class="logo-mark">TL</span>TradeLink
+        </a>
+
+        <nav class="nav-links">
+            <a href="../index.html">Home</a>
+            <a href="marketplace.html">Marketplace</a>
+            <a href="buyer-dashboard.html">Buyer</a>
+            <a href="seller-dashboard.html">Seller</a>
+            <a href="admin-dashboard.html">Admin</a>
+        </nav>
+
+        <select onchange="setRole(this.value)" aria-label="Demo role">
+            <option>buyer</option>
+            <option>seller</option>
+            <option>admin</option>
+            <option>visitor</option>
+        </select>
+    </header>
+
+    <main class="container">
+        <div class="page-head">
+            <div>
+                <div class="breadcrumb">Marketplace / Materials</div>
+                <h1>Raw-material marketplace</h1>
+                <p>Search, filter and compare professional material listings.</p>
+            </div>
+            <button class="btn primary" onclick="go('05-create-rfq.html')">＋ Create RFQ</button>
+        </div>
+
+        <div class="grid cols-2" style="grid-template-columns: 240px 1fr">
+            <aside class="card pad">
+                <h3>Filters</h3>
+
+                <div class="field">
+                    <label>Keyword</label>
+                    <input placeholder="Material, SKU, supplier">
+                </div>
+
+                <div class="field">
+                    <label>Category</label>
+                    <select>
+                        <option>All categories</option>
+                        <option>Metals</option>
+                        <option>Polymers</option>
+                        <option>Chemicals</option>
+                        <option>Textiles</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Price range</label>
+                    <input type="range" min="0" max="800">
+                </div>
+
+                <label class="muted">
+                    <input type="checkbox"> Verified sellers only
+                </label>
+
+                <br><br>
+
+                <label class="muted">
+                    <input type="checkbox"> Available now
+                </label>
+
+                <br>
+
+                <button class="btn link" onclick="demoAction('Filters cleared')">
+                    Clear all filters
+                </button>
+            </aside>
+
+            <section>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 12px">
+                    <input
+                        style="padding: 10px; border: 1px solid var(--border); border-radius: 8px; width: 300px"
+                        placeholder="Search materials…"
+                    >
+
+                    <select>
+                        <option>Sort: Relevance</option>
+                        <option>Price</option>
+                        <option>Rating</option>
+                        <option>Lead time</option>
+                    </select>
+                </div>
+
+                <div class="grid cols-3">
+                    <article class="card material">
+                        <div class="material-img">◈</div>
+
+                        <div class="material-body">
+                            <span class="badge blue">Polymers</span>
+                            <h3>HDPE Granules, Injection Grade</h3>
+                            <p class="muted">Atlas Polymers · ✓ Verified</p>
+                            <strong>₹108/kg</strong>
+
+                            <div class="material-meta" style="margin-top: 12px">
+                                <span>
+                                    MOQ<br>
+                                    <b>1,000 kg</b>
+                                </span>
+                                <span>
+                                    Lead time<br>
+                                    <b>5–10 days</b>
+                                </span>
+                            </div>
+
+                            <div style="margin-top: 12px; display: flex; gap: 6px">
+                                <button class="btn" onclick="go('03-material-detail.html')">
+                                    View Details
+                                </button>
+                                <button class="btn primary" onclick="demoAction('Added to cart')">
+                                    Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="card material">
+                        <div class="material-img">♻</div>
+
+                        <div class="material-body">
+                            <span class="badge blue">Recycled Materials</span>
+                            <h3>Recycled PET Flakes</h3>
+                            <p class="muted">GreenCycle Materials · ✓ Verified</p>
+                            <strong>₹82/kg</strong>
+
+                            <div class="material-meta" style="margin-top: 12px">
+                                <span>
+                                    MOQ<br>
+                                    <b>2,000 kg</b>
+                                </span>
+                                <span>
+                                    Lead time<br>
+                                    <b>5–10 days</b>
+                                </span>
+                            </div>
+
+                            <div style="margin-top: 12px; display: flex; gap: 6px">
+                                <button class="btn" onclick="go('03-material-detail.html')">
+                                    View Details
+                                </button>
+                                <button class="btn primary" onclick="demoAction('Added to cart')">
+                                    Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="card material">
+                        <div class="material-img">▣</div>
+
+                        <div class="material-body">
+                            <span class="badge blue">Metals</span>
+                            <h3>Industrial Copper Sheets</h3>
+                            <p class="muted">Bharat Non-Ferrous · ✓ Verified</p>
+                            <strong>₹748/kg</strong>
+
+                            <div class="material-meta" style="margin-top: 12px">
+                                <span>
+                                    MOQ<br>
+                                    <b>500 kg</b>
+                                </span>
+                                <span>
+                                    Lead time<br>
+                                    <b>5–10 days</b>
+                                </span>
+                            </div>
+
+                            <div style="margin-top: 12px; display: flex; gap: 6px">
+                                <button class="btn" onclick="go('03-material-detail.html')">
+                                    View Details
+                                </button>
+                                <button class="btn primary" onclick="demoAction('Added to cart')">
+                                    Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="card material">
+                        <div class="material-img">◉</div>
+
+                        <div class="material-body">
+                            <span class="badge blue">Metals</span>
+                            <h3>Mild Steel Coils</h3>
+                            <p class="muted">Eastern Steel Works · ✓ Verified</p>
+                            <strong>₹61/kg</strong>
+
+                            <div class="material-meta" style="margin-top: 12px">
+                                <span>
+                                    MOQ<br>
+                                    <b>5,000 kg</b>
+                                </span>
+                                <span>
+                                    Lead time<br>
+                                    <b>5–10 days</b>
+                                </span>
+                            </div>
+
+                            <div style="margin-top: 12px; display: flex; gap: 6px">
+                                <button class="btn" onclick="go('03-material-detail.html')">
+                                    View Details
+                                </button>
+                                <button class="btn primary" onclick="demoAction('Added to cart')">
+                                    Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="card material">
+                        <div class="material-img">▤</div>
+
+                        <div class="material-body">
+                            <span class="badge blue">Construction</span>
+                            <h3>Portland Cement 53 Grade</h3>
+                            <p class="muted">SouthBuild Materials · ✓ Verified</p>
+                            <strong>RFQ</strong>
+
+                            <div class="material-meta" style="margin-top: 12px">
+                                <span>
+                                    MOQ<br>
+                                    <b>500 bags</b>
+                                </span>
+                                <span>
+                                    Lead time<br>
+                                    <b>5–10 days</b>
+                                </span>
+                            </div>
+
+                            <div style="margin-top: 12px; display: flex; gap: 6px">
+                                <button class="btn" onclick="go('03-material-detail.html')">
+                                    View Details
+                                </button>
+                                <button class="btn primary" onclick="demoAction('Added to cart')">
+                                    Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="card material">
+                        <div class="material-img">◎</div>
+
+                        <div class="material-body">
+                            <span class="badge blue">Textiles</span>
+                            <h3>Cotton Yarn 30s Carded</h3>
+                            <p class="muted">Sundar Textiles · ✓ Verified</p>
+                            <strong>₹184/kg</strong>
+
+                            <div class="material-meta" style="margin-top: 12px">
+                                <span>
+                                    MOQ<br>
+                                    <b>1,000 kg</b>
+                                </span>
+                                <span>
+                                    Lead time<br>
+                                    <b>5–10 days</b>
+                                </span>
+                            </div>
+
+                            <div style="margin-top: 12px; display: flex; gap: 6px">
+                                <button class="btn" onclick="go('03-material-detail.html')">
+                                    View Details
+                                </button>
+                                <button class="btn primary" onclick="demoAction('Added to cart')">
+                                    Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer">
+        TradeLink · Frontend-only academic demonstration · Mock data and local interactions
+    </footer>
+
+    <script src="../js/shared.js"></script>
+</body>
+</html>

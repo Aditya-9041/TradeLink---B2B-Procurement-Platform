@@ -1,0 +1,27 @@
+.material {
+	overflow: hidden;
+}
+
+.material-img {
+	height: 120px;
+	background: #dfeaf5;
+	display: grid;
+	place-items: center;
+	font-size: 42px;
+}
+
+.material-body {
+	padding: 15px;
+}
+
+.material-body h3 {
+	font-size: 15px;
+	margin: 5px 0;
+}
+
+.material-meta {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+	font-size: 11px;
+}

@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Seller Listing Management | TradeLink</title><link rel="stylesheet" href="../css/shared.css"></head><body><header class="nav">
+<a class="logo" href="../index.html"><span class="logo-mark">TL</span>TradeLink</a>
+<nav class="nav-links">
+<a href="../index.html">Home</a><a href="marketplace.html">Marketplace</a><a href="buyer-dashboard.html">Buyer</a>
+<a href="seller-dashboard.html">Seller</a><a href="admin-dashboard.html">Admin</a>
+</nav>
+<select onchange="setRole(this.value)" aria-label="Demo role">
+<option>buyer</option><option>seller</option><option>admin</option><option>visitor</option>
+</select>
+</header><main class="container">
+<div class="page-head"><div><div class="breadcrumb">Seller Workspace / Listings</div><h1>Material listings</h1><p>Manage draft, review, published and archived listings.</p></div><button class="btn primary" onclick="demoAction('New listing form opened')">＋ Create New Listing</button></div>
+<div class="card pad"><div style="display:flex;gap:8px;margin-bottom:15px"><button class="btn primary">All 18</button><button class="btn">Published 14</button><button class="btn">Pending Review 2</button><button class="btn">Draft 1</button></div><table class="table"><tr><th>Material</th><th>SKU</th><th>Price</th><th>Available</th><th>MOQ</th><th>Status</th><th>Actions</th></tr>
+<tr><td><b>HDPE Granules, Injection Grade</b></td><td>ATL-HDPE-IG-24</td><td>₹108/kg</td><td>18,500 kg</td><td>1,000 kg</td><td><span class="badge green">Published</span></td><td><button class="btn" onclick="demoAction('Listing editor opened')">Edit</button></td></tr>
+<tr><td><b>Industrial Solvent — Toluene</b></td><td>CSI-TOL-09</td><td>₹91/L</td><td>15,000 L</td><td>2,000 L</td><td><span class="badge amber">Pending review</span></td><td><button class="btn" onclick="demoAction('Listing approved')">Approve</button></td></tr>
+<tr><td><b>Aluminium Ingots, ADC12</b></td><td>PAW-ADC12</td><td>₹265/kg</td><td>24,000 kg</td><td>1,000 kg</td><td><span class="badge green">Published</span></td><td><button class="btn" onclick="demoAction('Listing hidden')">Hide</button></td></tr></table></div>
+</main><footer class="footer">TradeLink · Frontend-only academic demonstration · Mock data and local interactions</footer><script src="../js/shared.js"></script></body></html>
