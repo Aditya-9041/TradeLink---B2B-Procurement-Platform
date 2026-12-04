@@ -161,6 +161,15 @@ export const api = {
   sendMessage: (data) =>
     apiRequest('/messages', { method: 'POST', body: JSON.stringify(data) }),
 
+  // Seller Feedbacks
+  getFeedbacks: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return apiRequest(`/feedbacks${query ? `?${query}` : ''}`);
+  },
+  getSellerFeedbackSummaries: () => apiRequest('/feedbacks/sellers'),
+  submitFeedback: (data) =>
+    apiRequest('/feedbacks', { method: 'POST', body: JSON.stringify(data) }),
+
   // Admin convenience
   resetDatabase: () => apiRequest('/reset', { method: 'POST' }),
   getDatabaseInfo: () => apiRequest('/database/info'),

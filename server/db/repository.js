@@ -60,6 +60,10 @@ const CAMEL_TO_SNAKE_COLS = {
   senderRole: 'sender_role',
   materialRef: 'material_ref',
   targetId: 'target_id',
+  orderId: 'order_id',
+  adminNote: 'admin_note',
+  reviewedBy: 'reviewed_by',
+  reviewedAt: 'reviewed_at',
 };
 
 const TABLE_CATALOG = {
@@ -108,6 +112,11 @@ const TABLE_CATALOG = {
     orderBy: 'key ASC',
     pk: 'key',
     isKv: true,
+  },
+  seller_feedbacks: {
+    columns: ['id', 'orderNumber', 'sellerName', 'buyerName', 'rating', 'title', 'status', 'createdAt'],
+    orderBy: 'created_at DESC',
+    pk: 'id',
   },
 };
 
@@ -307,6 +316,30 @@ function toAuditLog(row) {
     target: row.target,
     details: row.details,
     timestamp: isoTimestamp(row.timestamp),
+  };
+}
+
+function toFeedback(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    orderId: row.order_id,
+    orderNumber: row.order_number,
+    materialId: row.material_id,
+    materialTitle: row.material_title,
+    buyerId: row.buyer_id,
+    buyerName: row.buyer_name,
+    sellerId: row.seller_id,
+    sellerName: row.seller_name,
+    rating: Number(row.rating),
+    title: row.title,
+    comment: row.comment,
+    tags: typeof row.tags === 'string' ? JSON.parse(row.tags) : row.tags || [],
+    status: row.status,
+    adminNote: row.admin_note,
+    reviewedBy: row.reviewed_by,
+    reviewedAt: isoTimestamp(row.reviewed_at),
+    createdAt: isoTimestamp(row.created_at),
   };
 }
 
@@ -1763,6 +1796,215 @@ export const repo = {
     return true;
   },
 
+  // ================= SELLER FEEDBACKS =================
+  async getFeedbacks(filters = {}, user = null) {
+    const clauses = [];
+    const params = [];
+
+    if (filters.sellerId) {
+      params.push(filters.sellerId);
+      clauses.push(`seller_id = $${params.length}`);
+    }
+    if (filters.sellerName) {
+      params.push(filters.sellerName);
+      clauses.push(`LOWER(seller_name) = LOWER($${params.length})`);
+    }
+    if (filters.orderId) {
+      params.push(filters.orderId);
+      clauses.push(`(order_id = $${params.length} OR order_number = $${params.length})`);
+    }
+    if (filters.mine && user) {
+      const candidateNames = [user.company, user.name].filter(Boolean);
+      params.push(user.id);
+      const idIdx = params.length;
+      if (candidateNames.length > 0) {
+        params.push(candidateNames.map((n) => n.toLowerCase()));
+        clauses.push(`(buyer_id = $${idIdx} OR LOWER(buyer_name) = ANY($${params.length}))`);
+      } else {
+        clauses.push(`buyer_id = $${idIdx}`);
+      }
+    } else if (!filters.includeFlagged) {
+      clauses.push(`status != 'Flagged'`);
+    }
+
+    const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
+    const res = await pgEngine.query(`SELECT * FROM seller_feedbacks ${whereSql} ORDER BY created_at DESC`, params);
+    return res.rows.map(toFeedback);
+  },
+
+  async getSellerFeedbackSummaries() {
+    const res = await pgEngine.query(`
+      SELECT
+        seller_name,
+        MAX(seller_id) AS seller_id,
+        COUNT(*)::int AS review_count,
+        COUNT(*) FILTER (WHERE status = 'Approved')::int AS approved_count,
+        ROUND(AVG(rating)::numeric, 2) AS avg_rating,
+        MAX(created_at) AS latest_at
+      FROM seller_feedbacks
+      WHERE status != 'Flagged'
+      GROUP BY seller_name
+      ORDER BY avg_rating DESC, review_count DESC, seller_name ASC
+    `);
+    return res.rows.map((row) => ({
+      sellerId: row.seller_id,
+      sellerName: row.seller_name,
+      reviewCount: Number(row.review_count || 0),
+      approvedCount: Number(row.approved_count || 0),
+      avgRating: Number(row.avg_rating || 0),
+      latestAt: isoTimestamp(row.latest_at),
+    }));
+  },
+
+  async createFeedback(data, user) {
+    const rating = Math.round(Number(data.rating));
+    if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+      const err = new Error('Rating must be an integer between 1 and 5');
+      err.status = 400;
+      throw err;
+    }
+
+    const comment = (data.comment || '').trim();
+    if (comment.length < 3) {
+      const err = new Error('Please provide a meaningful feedback comment (at least 3 characters)');
+      err.status = 400;
+      throw err;
+    }
+
+    const ordRes = await pgEngine.query('SELECT * FROM orders WHERE id = $1 OR order_number = $1', [data.orderId]);
+    if (ordRes.rows.length === 0) {
+      const err = new Error('Order not found');
+      err.status = 404;
+      throw err;
+    }
+    const order = ordRes.rows[0];
+
+    if (user.role !== 'admin' && !matchesActor(order.buyer_id, order.buyer_name, user)) {
+      const err = new Error('You can only leave feedback for your own completed purchases');
+      err.status = 403;
+      throw err;
+    }
+
+    if (order.status !== 'Delivered') {
+      const err = new Error('Seller feedback can only be submitted once the purchase is Delivered');
+      err.status = 400;
+      throw err;
+    }
+
+    const existing = await pgEngine.query('SELECT id FROM seller_feedbacks WHERE order_id = $1', [order.id]);
+    if (existing.rows.length > 0) {
+      const err = new Error('Feedback has already been submitted for this purchase');
+      err.status = 409;
+      throw err;
+    }
+
+    const id = genId('FB');
+    const tags = Array.isArray(data.tags) ? data.tags.slice(0, 6).map((t) => String(t).trim()).filter(Boolean) : [];
+    const title = (data.title || '').trim() || `Purchase Review for ${order.order_number}`;
+
+    const res = await pgEngine.query(
+      `INSERT INTO seller_feedbacks (id, order_id, order_number, material_id, material_title, buyer_id, buyer_name, seller_id, seller_name, rating, title, comment, tags, status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,'Pending Review')
+       RETURNING *`,
+      [
+        id,
+        order.id,
+        order.order_number,
+        order.material_id,
+        order.material_title,
+        order.buyer_id || user.id,
+        order.buyer_name || user.company || user.name,
+        order.seller_id,
+        order.seller_name,
+        rating,
+        title,
+        comment,
+        JSON.stringify(tags),
+      ]
+    );
+
+    if (order.material_id) {
+      await pgEngine.query(
+        `UPDATE materials m
+         SET reviews_count = COALESCE(sub.cnt, m.reviews_count),
+             rating = COALESCE(sub.avg_r, m.rating),
+             updated_at = NOW()
+         FROM (
+           SELECT COUNT(*)::int AS cnt, ROUND(AVG(rating)::numeric, 2) AS avg_r
+           FROM seller_feedbacks
+           WHERE material_id = $1 AND status != 'Flagged'
+         ) sub
+         WHERE m.id = $1`,
+        [order.material_id]
+      );
+    }
+
+    await this.addAuditLog(
+      `${user.name} (${user.email})`,
+      'FEEDBACK_SUBMITTED',
+      `${order.seller_name} (${order.order_number})`,
+      `Rated ${rating}/5 stars: ${title}`
+    );
+
+    return toFeedback(res.rows[0]);
+  },
+
+  async reviewFeedback(id, updates, actor = 'Anvi (anvi@admin.in)') {
+    const existingRes = await pgEngine.query('SELECT * FROM seller_feedbacks WHERE id = $1', [id]);
+    if (existingRes.rows.length === 0) return null;
+    const existing = existingRes.rows[0];
+
+    const nextStatus = updates.status || existing.status;
+    if (!['Pending Review', 'Approved', 'Flagged'].includes(nextStatus)) {
+      const err = new Error('Invalid feedback status. Use Pending Review, Approved, or Flagged.');
+      err.status = 400;
+      throw err;
+    }
+
+    const nextNote = updates.adminNote !== undefined ? updates.adminNote : existing.admin_note;
+
+    const res = await pgEngine.query(
+      `UPDATE seller_feedbacks
+       SET status = $1, admin_note = $2, reviewed_by = $3, reviewed_at = NOW()
+       WHERE id = $4
+       RETURNING *`,
+      [nextStatus, nextNote, actor, id]
+    );
+
+    if (existing.material_id) {
+      await pgEngine.query(
+        `UPDATE materials m
+         SET reviews_count = COALESCE(NULLIF(sub.cnt, 0), m.reviews_count),
+             rating = COALESCE(sub.avg_r, m.rating),
+             updated_at = NOW()
+         FROM (
+           SELECT COUNT(*)::int AS cnt, ROUND(AVG(rating)::numeric, 2) AS avg_r
+           FROM seller_feedbacks
+           WHERE material_id = $1 AND status != 'Flagged'
+         ) sub
+         WHERE m.id = $1`,
+        [existing.material_id]
+      );
+    }
+
+    await this.addAuditLog(
+      actor,
+      nextStatus === 'Approved' ? 'FEEDBACK_APPROVED' : nextStatus === 'Flagged' ? 'FEEDBACK_FLAGGED' : 'FEEDBACK_REVIEWED',
+      `${existing.seller_name} (${existing.order_number})`,
+      `${nextStatus}${nextNote ? ` — ${nextNote}` : ''}`
+    );
+
+    return toFeedback(res.rows[0]);
+  },
+
+  async deleteFeedback(id, actor = 'Anvi (anvi@admin.in)') {
+    const res = await pgEngine.query('DELETE FROM seller_feedbacks WHERE id = $1 RETURNING *', [id]);
+    if (res.rows.length === 0) return false;
+    const removed = res.rows[0];
+    await this.addAuditLog(actor, 'FEEDBACK_DELETED', `${removed.seller_name} (${removed.order_number})`, `Removed feedback ${id}`);
+    return true;
+  },
+
   // ================= MODERATION =================
   async getModerationQueue() {
     const res = await pgEngine.query('SELECT * FROM moderation_queue ORDER BY created_at DESC');
@@ -1895,6 +2137,7 @@ export const repo = {
       ordAgg,
       msgCount,
       modPending,
+      fbAgg,
       auditCount,
       catRes,
       recentLogs,
@@ -1935,6 +2178,12 @@ export const repo = {
       `),
       pgEngine.query('SELECT COUNT(*)::int AS cnt FROM messages'),
       pgEngine.query("SELECT COUNT(*)::int AS cnt FROM moderation_queue WHERE status NOT IN ('Approved', 'Rejected')"),
+      pgEngine.query(`
+        SELECT
+          COUNT(*)::int AS total,
+          COUNT(*) FILTER (WHERE status = 'Pending Review')::int AS pending
+        FROM seller_feedbacks
+      `),
       pgEngine.query('SELECT COUNT(*)::int AS cnt FROM audit_logs'),
       pgEngine.query('SELECT category, COUNT(*)::int AS count FROM materials GROUP BY category ORDER BY count DESC'),
       pgEngine.query('SELECT * FROM audit_logs ORDER BY timestamp DESC LIMIT 6'),
@@ -1967,6 +2216,8 @@ export const repo = {
         orders: o.total,
         deliveredOrders: o.delivered,
         pendingModeration: modPending.rows[0].cnt,
+        feedbacks: fbAgg.rows[0].total,
+        pendingFeedbacks: fbAgg.rows[0].pending,
         messages: msgCount.rows[0].cnt,
         auditLogs: auditCount.rows[0].cnt,
       },
@@ -2024,6 +2275,7 @@ export const repo = {
     else if (tableName === 'orders') rows = res.rows.map(toOrder);
     else if (tableName === 'messages') rows = res.rows.map(toMessage);
     else if (tableName === 'moderation_queue') rows = res.rows.map(toModeration);
+    else if (tableName === 'seller_feedbacks') rows = res.rows.map(toFeedback);
     else if (tableName === 'audit_logs') rows = res.rows.map(toAuditLog);
     else if (tableName === 'platform_settings') {
       rows = res.rows.map((r) => ({

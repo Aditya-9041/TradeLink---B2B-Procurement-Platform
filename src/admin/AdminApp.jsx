@@ -12,7 +12,8 @@ import {
   ExternalLink,
   CheckCircle2,
   AlertCircle,
-  Info
+  Info,
+  Star
 } from 'lucide-react';
 import {
   adminApi,
@@ -26,6 +27,7 @@ import UsersSection from './sections/UsersSection';
 import CatalogSection from './sections/CatalogSection';
 import RfqsOrdersSection from './sections/RfqsOrdersSection';
 import ModerationAuditSection from './sections/ModerationAuditSection';
+import FeedbackSection from './sections/FeedbackSection';
 import PostgresSection from './sections/PostgresSection';
 import SettingsLogsSection from './sections/SettingsLogsSection';
 
@@ -43,6 +45,7 @@ const NAV_GROUPS = [
     items: [
       { id: 'rfqs-orders', label: 'RFQs & Orders', icon: FileText, countKey: 'orders' },
       { id: 'moderation', label: 'Moderation & Messages', icon: ShieldAlert, countKey: 'pendingModeration' },
+      { id: 'feedbacks', label: 'Seller Feedbacks', icon: Star, countKey: 'feedbacks' },
     ],
   },
   {
@@ -60,6 +63,7 @@ const SECTION_TITLES = {
   catalog: 'Marketplace Materials Catalog',
   'rfqs-orders': 'RFQs, Sealed Bids & Purchase Orders',
   moderation: 'Moderation Queue & B2B Messages',
+  feedbacks: 'Seller Feedback & Rating Reviews',
   postgres: 'PostgreSQL Database Console',
   'settings-logs': 'Platform Settings & Audit Logs',
 };
@@ -79,6 +83,7 @@ export default function AdminApp() {
   const [orders, setOrders] = useState([]);
   const [moderation, setModeration] = useState([]);
   const [messages, setMessages] = useState([]);
+  const [feedbacks, setFeedbacks] = useState([]);
   const [settings, setSettings] = useState(null);
   const [auditLogs, setAuditLogs] = useState([]);
 
@@ -106,6 +111,7 @@ export default function AdminApp() {
         oData,
         modData,
         msgData,
+        fbData,
         setData,
         logData,
       ] = await Promise.all([
@@ -118,6 +124,7 @@ export default function AdminApp() {
         adminApi.getOrders(),
         adminApi.getModeration(),
         adminApi.getMessages(),
+        adminApi.getFeedbacks(),
         adminApi.getSettings(),
         adminApi.getAuditLogs(),
       ]);
@@ -130,6 +137,7 @@ export default function AdminApp() {
       setOrders(oData || []);
       setModeration(modData || []);
       setMessages(msgData || []);
+      setFeedbacks(fbData || []);
       setSettings(setData || null);
       setAuditLogs(logData || []);
     } catch (err) {
@@ -267,6 +275,13 @@ export default function AdminApp() {
             <ModerationAuditSection
               moderation={moderation}
               messages={messages}
+              onRefresh={loadAllData}
+              showToast={showToast}
+            />
+          )}
+          {activeSection === 'feedbacks' && (
+            <FeedbackSection
+              feedbacks={feedbacks}
               onRefresh={loadAllData}
               showToast={showToast}
             />

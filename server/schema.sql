@@ -163,6 +163,27 @@ CREATE TABLE IF NOT EXISTS platform_settings (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS seller_feedbacks (
+  id VARCHAR(40) PRIMARY KEY,
+  order_id VARCHAR(40) UNIQUE NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  order_number VARCHAR(40) NOT NULL,
+  material_id VARCHAR(40),
+  material_title VARCHAR(255) NOT NULL,
+  buyer_id VARCHAR(40),
+  buyer_name VARCHAR(200) NOT NULL,
+  seller_id VARCHAR(40),
+  seller_name VARCHAR(200) NOT NULL,
+  rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
+  title VARCHAR(200),
+  comment TEXT NOT NULL,
+  tags JSONB DEFAULT '[]'::jsonb,
+  status VARCHAR(40) NOT NULL DEFAULT 'Pending Review',
+  admin_note TEXT,
+  reviewed_by VARCHAR(150),
+  reviewed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Non-destructive column upgrades for pre-existing PostgreSQL installations
 ALTER TABLE users ADD COLUMN IF NOT EXISTS gstin VARCHAR(32);
 ALTER TABLE materials ADD COLUMN IF NOT EXISTS seller_id VARCHAR(40);
@@ -200,6 +221,9 @@ CREATE INDEX IF NOT EXISTS idx_orders_buyer ON orders(buyer_id, buyer_name);
 CREATE INDEX IF NOT EXISTS idx_orders_seller ON orders(seller_id, seller_name);
 CREATE INDEX IF NOT EXISTS idx_messages_thread ON messages(thread_id);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_ts ON audit_logs(timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_feedbacks_seller ON seller_feedbacks(seller_id, seller_name);
+CREATE INDEX IF NOT EXISTS idx_feedbacks_buyer ON seller_feedbacks(buyer_id, buyer_name);
+CREATE INDEX IF NOT EXISTS idx_feedbacks_status ON seller_feedbacks(status);
 
 -- Primary Admin Seed Account (Anvi — bcrypt hashed password)
 INSERT INTO users (id, email, password, name, role, company, designation, verified, suspended, phone, location, gstin)

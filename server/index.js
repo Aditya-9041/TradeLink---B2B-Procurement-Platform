@@ -20,6 +20,7 @@ import rfqsRoutes from './routes/rfqs.routes.js';
 import quotationsRoutes from './routes/quotations.routes.js';
 import ordersRoutes from './routes/orders.routes.js';
 import messagesRoutes from './routes/messages.routes.js';
+import feedbacksRoutes from './routes/feedbacks.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -72,6 +73,7 @@ export function createApp() {
   app.use('/api', quotationsRoutes);
   app.use('/api', ordersRoutes);
   app.use('/api', messagesRoutes);
+  app.use('/api', feedbacksRoutes);
   app.use('/api', adminRoutes);
 
   // Unknown API endpoints return structured 404 JSON

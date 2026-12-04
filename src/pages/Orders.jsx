@@ -9,8 +9,18 @@ import {
   X,
   Printer,
   CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  Star,
+  MessageSquarePlus
 } from 'lucide-react';
+
+const FEEDBACK_TAGS = [
+  'On-Time Delivery',
+  'Spec Compliant',
+  'Great Packaging',
+  'Responsive Support',
+  'Fair Pricing',
+];
 
 export default function Orders() {
   const { currentUser, role, navigate, showToast, refreshTrigger, triggerRefresh, platformSettings } = useApp();
@@ -21,6 +31,14 @@ export default function Orders() {
   const [showInvoice, setShowInvoice] = useState(false);
   const [showDisputeModal, setShowDisputeModal] = useState(false);
   const [disputeReason, setDisputeReason] = useState('');
+
+  // Seller feedback state (on Delivered purchases)
+  const [feedbackMap, setFeedbackMap] = useState({});
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [fbRating, setFbRating] = useState(5);
+  const [fbTitle, setFbTitle] = useState('');
+  const [fbComment, setFbComment] = useState('');
+  const [fbTags, setFbTags] = useState(['On-Time Delivery']);
 
   // Seller dispatch metadata
   const [carrier, setCarrier] = useState('VRL Logistics');
@@ -42,8 +60,16 @@ export default function Orders() {
   const loadOrders = async () => {
     setLoading(true);
     try {
-      const data = await api.getOrders();
+      const [data, fbList] = await Promise.all([
+        api.getOrders(),
+        isBuyer ? api.getFeedbacks({ mine: true }).catch(() => []) : api.getFeedbacks().catch(() => []),
+      ]);
       setOrders(data || []);
+      const map = {};
+      (fbList || []).forEach((fb) => {
+        if (fb.orderId) map[fb.orderId] = fb;
+      });
+      setFeedbackMap(map);
       if (data && data.length > 0) {
         setSelectedOrder((prev) => {
           if (!prev) return data[0];
@@ -80,7 +106,11 @@ export default function Orders() {
       triggerRefresh();
       setSelectedOrder(res.order);
       setTrackingNumber('');
-      showToast(`Order ${res.order.orderNumber} updated to ${res.order.status}!`, 'success');
+      if (res.order.status === 'Delivered' && isBuyer) {
+        showToast(`Order ${res.order.orderNumber} delivered & Escrow released! You can now give feedback to ${res.order.sellerName}.`, 'success');
+      } else {
+        showToast(`Order ${res.order.orderNumber} updated to ${res.order.status}!`, 'success');
+      }
     } catch (err) {
       showToast(err.message, 'danger');
     } finally {
@@ -99,6 +129,41 @@ export default function Orders() {
       setDisputeReason('');
       setShowDisputeModal(false);
       showToast(`Dispute logged for ${res.order.orderNumber}. Escrow placed on hold & Admin notified.`, 'info');
+    } catch (err) {
+      showToast(err.message, 'danger');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleFeedbackTag = (tag) => {
+    setFbTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
+  };
+
+  const openFeedbackModal = () => {
+    setFbRating(5);
+    setFbTitle('');
+    setFbComment('');
+    setFbTags(['On-Time Delivery']);
+    setShowFeedbackModal(true);
+  };
+
+  const handleSubmitFeedback = async (e) => {
+    e.preventDefault();
+    if (!selectedOrder || !fbComment.trim()) return;
+    setBusy(true);
+    try {
+      const created = await api.submitFeedback({
+        orderId: selectedOrder.id,
+        rating: fbRating,
+        title: fbTitle.trim() || `${selectedOrder.sellerName} Purchase Feedback`,
+        comment: fbComment.trim(),
+        tags: fbTags,
+      });
+      setFeedbackMap((prev) => ({ ...prev, [selectedOrder.id]: created }));
+      setShowFeedbackModal(false);
+      triggerRefresh();
+      showToast(`Thank you! Feedback submitted for ${selectedOrder.sellerName} and sent for Admin review.`, 'success');
     } catch (err) {
       showToast(err.message, 'danger');
     } finally {
@@ -208,6 +273,16 @@ export default function Orders() {
                           >
                             {order.status}
                           </span>
+                          {order.status === 'Delivered' && feedbackMap[order.id] && (
+                            <div style={{ fontSize: '11px', fontWeight: 700, color: '#b45309', marginTop: '3px' }}>
+                              ★ {feedbackMap[order.id].rating}/5 Rated
+                            </div>
+                          )}
+                          {order.status === 'Delivered' && isBuyer && !feedbackMap[order.id] && (
+                            <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--primary-blue)', marginTop: '3px' }}>
+                              Review Pending
+                            </div>
+                          )}
                         </td>
                         <td><ChevronRight size={16} color="var(--text-muted)" /></td>
                       </tr>
@@ -429,8 +504,188 @@ export default function Orders() {
                 <ShieldCheck size={16} />
                 <span>{selectedOrder.paymentStatus}</span>
               </div>
+
+              {/* COMPLETED PURCHASE -> SELLER FEEDBACK SECTION */}
+              {selectedOrder.status === 'Delivered' && (
+                <div style={{ marginTop: '18px', paddingTop: '16px', borderTop: '1px solid var(--border-light)' }}>
+                  {feedbackMap[selectedOrder.id] ? (
+                    <div style={{ background: '#f8fafc', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-md)', padding: '14px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px', flexWrap: 'wrap' }}>
+                        <div style={{ fontWeight: 800, fontSize: '13.5px', color: 'var(--primary-navy)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <Star size={15} fill="#f59e0b" color="#f59e0b" />
+                          Buyer Feedback ({feedbackMap[selectedOrder.id].rating}/5)
+                        </div>
+                        <span
+                          className={`badge ${
+                            feedbackMap[selectedOrder.id].status === 'Approved'
+                              ? 'badge-emerald'
+                              : feedbackMap[selectedOrder.id].status === 'Flagged'
+                              ? 'badge-rose'
+                              : 'badge-amber'
+                          }`}
+                        >
+                          {feedbackMap[selectedOrder.id].status}
+                        </span>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '2px', marginBottom: '6px' }}>
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <Star
+                            key={n}
+                            size={14}
+                            fill={n <= feedbackMap[selectedOrder.id].rating ? '#f59e0b' : 'none'}
+                            color={n <= feedbackMap[selectedOrder.id].rating ? '#f59e0b' : '#cbd5e1'}
+                          />
+                        ))}
+                      </div>
+
+                      {feedbackMap[selectedOrder.id].title && (
+                        <div style={{ fontWeight: 700, fontSize: '13px', marginBottom: '4px' }}>
+                          {feedbackMap[selectedOrder.id].title}
+                        </div>
+                      )}
+                      <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                        {feedbackMap[selectedOrder.id].comment}
+                      </p>
+
+                      {feedbackMap[selectedOrder.id].tags?.length > 0 && (
+                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' }}>
+                          {feedbackMap[selectedOrder.id].tags.map((tag) => (
+                            <span key={tag} className="badge badge-blue" style={{ fontSize: '10.5px' }}>
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {feedbackMap[selectedOrder.id].adminNote && (
+                        <div style={{ marginTop: '8px', padding: '7px 10px', background: '#ffffff', borderRadius: 'var(--radius-sm)', fontSize: '11.5px', color: 'var(--text-muted)', border: '1px solid var(--border-light)' }}>
+                          <b>Admin Review Note:</b> {feedbackMap[selectedOrder.id].adminNote}
+                        </div>
+                      )}
+                    </div>
+                  ) : isBuyer ? (
+                    <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 'var(--radius-md)', padding: '14px' }}>
+                      <div style={{ fontWeight: 800, fontSize: '13.5px', color: '#92400e', marginBottom: '4px' }}>
+                        Purchase Completed — Share Your Feedback
+                      </div>
+                      <p style={{ fontSize: '12px', color: '#b45309', marginBottom: '12px' }}>
+                        Rate <strong>{selectedOrder.sellerName}</strong> on delivery speed, material compliance, and packaging to help other buyers.
+                      </p>
+                      <button
+                        className="btn btn-primary btn-sm"
+                        style={{ width: '100%' }}
+                        onClick={openFeedbackModal}
+                      >
+                        <MessageSquarePlus size={14} /> Give Feedback to {selectedOrder.sellerName}
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              )}
             </div>
           )}
+        </div>
+      )}
+
+      {/* GIVE SELLER FEEDBACK MODAL */}
+      {showFeedbackModal && selectedOrder && (
+        <div className="modal-backdrop" onClick={() => setShowFeedbackModal(false)}>
+          <div className="modal-dialog" style={{ maxWidth: '520px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title">Rate Seller — {selectedOrder.sellerName}</h3>
+              <button className="btn btn-ghost btn-sm" onClick={() => setShowFeedbackModal(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={handleSubmitFeedback}>
+              <div className="modal-body">
+                <div style={{ background: '#f8fafc', padding: '10px 12px', borderRadius: 'var(--radius-sm)', fontSize: '12px', marginBottom: '14px', border: '1px solid var(--border-light)' }}>
+                  <b>Order:</b> {selectedOrder.orderNumber} · <b>Material:</b> {selectedOrder.materialTitle}
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Overall Seller Rating *</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setFbRating(star)}
+                        aria-label={`Rate ${star} out of 5`}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          cursor: 'pointer',
+                          padding: '4px',
+                          display: 'flex',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <Star
+                          size={26}
+                          fill={star <= fbRating ? '#f59e0b' : 'none'}
+                          color={star <= fbRating ? '#f59e0b' : '#cbd5e1'}
+                        />
+                      </button>
+                    ))}
+                    <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--primary-navy)', marginLeft: '6px' }}>
+                      {fbRating} / 5
+                    </span>
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Review Headline</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="e.g. Verified COA compliance & timely delivery"
+                    value={fbTitle}
+                    onChange={(e) => setFbTitle(e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Highlights (Select any)</label>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    {FEEDBACK_TAGS.map((tag) => {
+                      const active = fbTags.includes(tag);
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => toggleFeedbackTag(tag)}
+                          className={`btn btn-sm ${active ? 'btn-primary' : ''}`}
+                          style={{ fontSize: '11.5px', padding: '5px 10px' }}
+                        >
+                          {tag}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Detailed Purchase Review *</label>
+                  <textarea
+                    rows="3"
+                    required
+                    className="form-control"
+                    placeholder="Share material quality, batch test accuracy, packaging, and dispatch experience..."
+                    value={fbComment}
+                    onChange={(e) => setFbComment(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn" onClick={() => setShowFeedbackModal(false)}>Cancel</button>
+                <button type="submit" className="btn btn-primary" disabled={busy}>
+                  <Star size={14} /> {busy ? 'Submitting...' : 'Submit Feedback'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 

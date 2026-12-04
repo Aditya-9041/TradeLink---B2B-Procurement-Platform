@@ -146,6 +146,11 @@ export const adminApi = {
   getMessages: () => request('/messages'),
   deleteMessage: (id) => request(`/admin/messages/${id}`, { method: 'DELETE' }),
 
+  // Seller Feedback Governance
+  getFeedbacks: () => request('/admin/feedbacks'),
+  reviewFeedback: (id, data) => request(`/admin/feedbacks/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteFeedback: (id) => request(`/admin/feedbacks/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
   // PostgreSQL Database Console
   getPostgresInfo: () => request('/admin/postgres/info'),
   updatePostgresConfig: (cfg) => request('/admin/postgres/config', { method: 'PUT', body: JSON.stringify(cfg) }),

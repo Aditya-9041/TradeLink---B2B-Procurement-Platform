@@ -397,3 +397,93 @@ test('Admin Portal PostgreSQL console executes real SQL queries & protects passw
   });
   assert.equal(badSql2.status, 400);
 });
+
+test('Completed purchase seller feedback workflow and Admin moderation review', async () => {
+  const buyer = (
+    await apiFetch('/api/auth/login', {
+      method: 'POST',
+      body: { email: 'buyer@apexcorp.in', password: 'password123' },
+    })
+  ).data;
+  const admin = (
+    await apiFetch('/api/auth/login', {
+      method: 'POST',
+      body: { email: 'anvi@admin.in', password: '12345678' },
+    })
+  ).data;
+
+  // Cannot review a non-delivered order (ORD-2082 is Processing)
+  const badPending = await apiFetch('/api/feedbacks', {
+    method: 'POST',
+    token: buyer.token,
+    body: {
+      orderId: 'ORD-2082',
+      rating: 5,
+      comment: 'Trying early feedback before delivery',
+    },
+  });
+  assert.equal(badPending.status, 400);
+
+  // Submit feedback for completed Delivered purchase (ORD-2076 owned by buyer@apexcorp.in)
+  const created = await apiFetch('/api/feedbacks', {
+    method: 'POST',
+    token: buyer.token,
+    body: {
+      orderId: 'ORD-2076',
+      rating: 5,
+      title: 'Uniform particle size & punctual freight',
+      comment: 'All 16,000 kg delivered cleanly on time via Safexpress.',
+      tags: ['On-Time Delivery', 'Spec Compliant'],
+    },
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.data.sellerName, 'MineralCore Industries');
+  assert.equal(created.data.status, 'Pending Review');
+
+  // Prevent duplicate feedback on same order
+  const dup = await apiFetch('/api/feedbacks', {
+    method: 'POST',
+    token: buyer.token,
+    body: {
+      orderId: 'ORD-2076',
+      rating: 4,
+      comment: 'Duplicate test',
+    },
+  });
+  assert.equal(dup.status, 409);
+
+  // Buyer Dashboard sees feedbacks & summaries across various sellers
+  const listForDashboard = await apiFetch('/api/feedbacks', { token: buyer.token });
+  assert.equal(listForDashboard.status, 200);
+  assert.ok(listForDashboard.data.some((f) => f.sellerName === 'Atlas Polymers'));
+  assert.ok(listForDashboard.data.some((f) => f.id === created.data.id));
+
+  const sellerSummaries = await apiFetch('/api/feedbacks/sellers', { token: buyer.token });
+  assert.equal(sellerSummaries.status, 200);
+  assert.ok(sellerSummaries.data.some((s) => s.sellerName === 'MineralCore Industries'));
+
+  // Admin approves feedback with review note
+  const approved = await apiFetch(`/api/admin/feedbacks/${created.data.id}`, {
+    method: 'PUT',
+    token: admin.token,
+    body: { status: 'Approved', adminNote: 'Verified against proof of delivery.' },
+  });
+  assert.equal(approved.status, 200);
+  assert.equal(approved.data.status, 'Approved');
+  assert.equal(approved.data.adminNote, 'Verified against proof of delivery.');
+
+  // Admin flags a feedback -> hidden from public Buyer Dashboard feed, retained in Admin list
+  const flagged = await apiFetch(`/api/admin/feedbacks/${created.data.id}`, {
+    method: 'PUT',
+    token: admin.token,
+    body: { status: 'Flagged', adminNote: 'Flagged for re-verification' },
+  });
+  assert.equal(flagged.status, 200);
+  assert.equal(flagged.data.status, 'Flagged');
+
+  const publicAfterFlag = await apiFetch('/api/feedbacks', { token: buyer.token });
+  assert.equal(publicAfterFlag.data.some((f) => f.id === created.data.id), false);
+
+  const adminList = await apiFetch('/api/admin/feedbacks', { token: admin.token });
+  assert.ok(adminList.data.some((f) => f.id === created.data.id && f.status === 'Flagged'));
+});

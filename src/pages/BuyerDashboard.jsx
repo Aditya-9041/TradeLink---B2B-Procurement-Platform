@@ -10,7 +10,9 @@ import {
   TrendingUp,
   Award,
   ShieldCheck,
-  AlertTriangle
+  AlertTriangle,
+  Star,
+  CheckCircle2
 } from 'lucide-react';
 
 export default function BuyerDashboard() {
@@ -18,6 +20,11 @@ export default function BuyerDashboard() {
   const [rfqs, setRfqs] = useState([]);
   const [quotations, setQuotations] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [sellerFeedbacks, setSellerFeedbacks] = useState([]);
+  const [sellerSummaries, setSellerSummaries] = useState([]);
+  const [myFeedbackOrderIds, setMyFeedbackOrderIds] = useState(new Set());
+  const [selectedSellerFilter, setSelectedSellerFilter] = useState('All');
+  const [feedbackSearch, setFeedbackSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -31,14 +38,20 @@ export default function BuyerDashboard() {
   const loadDashboardData = async () => {
     setLoading(true);
     try {
-      const [rfqList, quoteList, orderList] = await Promise.all([
+      const [rfqList, quoteList, orderList, fbList, fbSummaries, myFbList] = await Promise.all([
         api.getRfqs(),
         api.getQuotations(),
-        api.getOrders()
+        api.getOrders(),
+        api.getFeedbacks().catch(() => []),
+        api.getSellerFeedbackSummaries().catch(() => []),
+        api.getFeedbacks({ mine: true }).catch(() => []),
       ]);
       setRfqs(rfqList || []);
       setQuotations(quoteList || []);
       setOrders(orderList || []);
+      setSellerFeedbacks(fbList || []);
+      setSellerSummaries(fbSummaries || []);
+      setMyFeedbackOrderIds(new Set((myFbList || []).map((f) => f.orderId)));
     } catch (err) {
       showToast('Error loading buyer data: ' + err.message, 'danger');
     } finally {
@@ -65,7 +78,22 @@ export default function BuyerDashboard() {
   const shortlistedQuotes = quotations.filter((q) => q.status === 'Shortlisted').length;
   const inTransitOrders = orders.filter((o) => ['Processing', 'Confirmed', 'Dispatched'].includes(o.status)).length;
   const deliveredOrders = orders.filter((o) => o.status === 'Delivered').length;
+  const awaitingReviewCount = orders.filter((o) => o.status === 'Delivered' && !myFeedbackOrderIds.has(o.id)).length;
   const totalSpend = orders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+
+  const filteredFeedbacks = sellerFeedbacks.filter((fb) => {
+    if (selectedSellerFilter !== 'All' && fb.sellerName !== selectedSellerFilter) return false;
+    if (feedbackSearch.trim()) {
+      const q = feedbackSearch.toLowerCase();
+      return (
+        fb.sellerName?.toLowerCase().includes(q) ||
+        fb.materialTitle?.toLowerCase().includes(q) ||
+        fb.title?.toLowerCase().includes(q) ||
+        fb.comment?.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
 
   // Build dynamic activity stream from real database records
   const activityFeed = [
@@ -342,6 +370,190 @@ export default function BuyerDashboard() {
           </div>
         </div>
       </div>
+
+      {/* SELLER FEEDBACK & VERIFIED SUPPLIER RATINGS ON BUYER DASHBOARD */}
+      <section className="card card-pad" style={{ marginTop: '28px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '14px', flexWrap: 'wrap', marginBottom: '18px' }}>
+          <div>
+            <h3 style={{ fontSize: '20px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Star size={19} fill="#f59e0b" color="#f59e0b" /> Seller Feedback &amp; Verified Ratings
+            </h3>
+            <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
+              Compare verified purchase ratings and delivery feedback across marketplace suppliers before awarding RFQs or ordering.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+            {awaitingReviewCount > 0 && (
+              <button className="btn btn-sm btn-primary" onClick={() => navigate('orders')}>
+                <Star size={13} /> Rate Delivered Order ({awaitingReviewCount})
+              </button>
+            )}
+            <span className="badge badge-blue">{sellerFeedbacks.length} Verified Reviews</span>
+          </div>
+        </div>
+
+        {/* SELLER RATING SUMMARY CARDS */}
+        {sellerSummaries.length > 0 && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px', marginBottom: '18px' }}>
+            <button
+              type="button"
+              onClick={() => setSelectedSellerFilter('All')}
+              style={{
+                padding: '12px 14px',
+                borderRadius: 'var(--radius-md)',
+                border: selectedSellerFilter === 'All' ? '2px solid var(--primary-blue)' : '1px solid var(--border-light)',
+                background: selectedSellerFilter === 'All' ? 'var(--primary-blue-light)' : '#f8fafc',
+                textAlign: 'left',
+                cursor: 'pointer',
+              }}
+            >
+              <div style={{ fontWeight: 800, fontSize: '14px', color: 'var(--primary-navy)' }}>All Suppliers</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                {sellerSummaries.length} rated sellers · {sellerFeedbacks.length} total reviews
+              </div>
+            </button>
+
+            {sellerSummaries.map((s) => {
+              const active = selectedSellerFilter === s.sellerName;
+              return (
+                <button
+                  key={s.sellerName}
+                  type="button"
+                  onClick={() => setSelectedSellerFilter(active ? 'All' : s.sellerName)}
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: 'var(--radius-md)',
+                    border: active ? '2px solid var(--primary-blue)' : '1px solid var(--border-light)',
+                    background: active ? 'var(--primary-blue-light)' : '#ffffff',
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ fontWeight: 800, fontSize: '13.5px', color: 'var(--primary-navy)' }}>{s.sellerName}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontWeight: 800, fontSize: '12.5px', color: '#b45309' }}>
+                      <Star size={13} fill="#f59e0b" color="#f59e0b" /> {Number(s.avgRating).toFixed(1)}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                    {s.reviewCount} review{s.reviewCount === 1 ? '' : 's'} · {s.approvedCount} admin verified
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* SEARCH & FILTER BAR */}
+        <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
+          <div style={{ position: 'relative', flex: '1 1 260px' }}>
+            <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
+            <input
+              type="text"
+              className="form-control"
+              style={{ paddingLeft: '36px' }}
+              placeholder="Search feedback by seller, material, or comment..."
+              value={feedbackSearch}
+              onChange={(e) => setFeedbackSearch(e.target.value)}
+            />
+          </div>
+          <select
+            className="form-control"
+            style={{ width: 'auto', minWidth: '200px' }}
+            value={selectedSellerFilter}
+            onChange={(e) => setSelectedSellerFilter(e.target.value)}
+          >
+            <option value="All">All Suppliers</option>
+            {sellerSummaries.map((s) => (
+              <option key={s.sellerName} value={s.sellerName}>
+                {s.sellerName} (★ {Number(s.avgRating).toFixed(1)})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* FEEDBACK CARDS LIST */}
+        {filteredFeedbacks.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)', background: '#f8fafc', borderRadius: 'var(--radius-md)' }}>
+            No seller feedbacks match the current filter. Complete a purchase in Orders to leave a review!
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
+            {filteredFeedbacks.map((fb) => (
+              <div
+                key={fb.id}
+                style={{
+                  border: '1px solid var(--border-light)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '16px',
+                  background: '#ffffff',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                }}
+              >
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', marginBottom: '8px' }}>
+                    <div>
+                      <div style={{ fontWeight: 800, fontSize: '15px', color: 'var(--primary-navy)' }}>
+                        {fb.sellerName}
+                      </div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                        {fb.materialTitle} · <code>{fb.orderNumber}</code>
+                      </div>
+                    </div>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: '#fffbeb', color: '#b45309', padding: '4px 8px', borderRadius: '999px', fontWeight: 800, fontSize: '12px' }}>
+                      <Star size={12} fill="#f59e0b" color="#f59e0b" /> {fb.rating}.0
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '2px', marginBottom: '6px' }}>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Star
+                        key={n}
+                        size={13}
+                        fill={n <= fb.rating ? '#f59e0b' : 'none'}
+                        color={n <= fb.rating ? '#f59e0b' : '#cbd5e1'}
+                      />
+                    ))}
+                  </div>
+
+                  {fb.title && (
+                    <div style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--primary-navy)', marginBottom: '4px' }}>
+                      {fb.title}
+                    </div>
+                  )}
+                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                    {fb.comment}
+                  </p>
+
+                  {fb.tags?.length > 0 && (
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' }}>
+                      {fb.tags.map((tag) => (
+                        <span key={tag} className="badge badge-blue" style={{ fontSize: '10.5px' }}>
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '10px', borderTop: '1px solid var(--border-light)', fontSize: '11.5px', color: 'var(--text-muted)', gap: '8px', flexWrap: 'wrap' }}>
+                  <span>
+                    By <strong style={{ color: 'var(--text-main)' }}>{fb.buyerName}</strong> · {new Date(fb.createdAt).toLocaleDateString()}
+                  </span>
+                  <span className={`badge ${fb.status === 'Approved' ? 'badge-emerald' : 'badge-gray'}`} style={{ fontSize: '10.5px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    {fb.status === 'Approved' && <CheckCircle2 size={11} />}
+                    {fb.status === 'Approved' ? 'Admin Verified' : 'Pending Admin Review'}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

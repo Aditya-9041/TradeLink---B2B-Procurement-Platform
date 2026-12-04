@@ -219,6 +219,35 @@ router.get('/admin/audit-logs', async (req, res, next) => {
   }
 });
 
+// ================= SELLER FEEDBACK GOVERNANCE =================
+router.get('/admin/feedbacks', async (req, res, next) => {
+  try {
+    res.json(await repo.getFeedbacks({ includeFlagged: true }));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/admin/feedbacks/:id', async (req, res, next) => {
+  try {
+    const updated = await repo.reviewFeedback(req.params.id, req.body, getActor(req));
+    if (!updated) return res.status(404).json({ error: 'Feedback not found' });
+    res.json(updated);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/admin/feedbacks/:id', async (req, res, next) => {
+  try {
+    const ok = await repo.deleteFeedback(req.params.id, getActor(req));
+    if (!ok) return res.status(404).json({ error: 'Feedback not found' });
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ================= POSTGRESQL CONSOLE ENDPOINTS =================
 router.get('/admin/postgres/info', async (req, res, next) => {
   try {

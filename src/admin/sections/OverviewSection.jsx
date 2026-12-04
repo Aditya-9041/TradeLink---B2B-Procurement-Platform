@@ -208,7 +208,11 @@ export default function OverviewSection({ overview, stats, onNavigate, showToast
               <span>Oversee RFQs & Orders</span>
               <ArrowRight size={14} />
             </button>
-            <button className="btn btn-primary" style={{ justifyContent: 'space-between' }} onClick={() => onNavigate('postgres')}>
+            <button className="btn" style={{ justifyContent: 'space-between' }} onClick={() => onNavigate('feedbacks')}>
+              <span>Seller Feedbacks ({counts.pendingFeedbacks ?? 0} pending)</span>
+              <ArrowRight size={14} />
+            </button>
+            <button className="btn btn-primary" style={{ justifyContent: 'space-between', gridColumn: '1 / -1' }} onClick={() => onNavigate('postgres')}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Database size={14} /> PostgreSQL Console
               </span>

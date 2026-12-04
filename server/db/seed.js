@@ -66,6 +66,13 @@ export async function seedDatabase(engine, { forceReset = false } = {}) {
           '07AAACT2026A1Z5',
         ]
       );
+
+      // Backfill seller_feedbacks baseline if newly added schema table is empty
+      const fbCountRes = await engine.query('SELECT COUNT(*)::int AS cnt FROM seller_feedbacks');
+      if ((fbCountRes.rows[0]?.cnt || 0) === 0) {
+        await seedCompletedFeedbackBaseline(engine);
+      }
+
       return { seeded: false };
     }
   }
@@ -77,7 +84,7 @@ export async function seedDatabase(engine, { forceReset = false } = {}) {
   await engine.withTransaction(async (tx) => {
     if (forceReset) {
       await tx.exec(`
-        TRUNCATE TABLE quotations, orders, messages, moderation_queue, audit_logs, rfqs, materials, users, platform_settings CASCADE;
+        TRUNCATE TABLE seller_feedbacks, quotations, orders, messages, moderation_queue, audit_logs, rfqs, materials, users, platform_settings CASCADE;
       `);
     }
 
@@ -990,5 +997,194 @@ export async function seedDatabase(engine, { forceReset = false } = {}) {
     );
   });
 
+  await seedCompletedFeedbackBaseline(engine);
+
   return { seeded: true };
+}
+
+async function seedCompletedFeedbackBaseline(engine) {
+  const completedOrders = [
+    [
+      'ORD-2074',
+      'ORD-2074',
+      'MAT-101',
+      'HDPE Granules, Injection Grade',
+      'USR-SELLER-01',
+      'Atlas Polymers',
+      'USR-BUYER-02',
+      'Nova Components Pvt Ltd',
+      4000,
+      'kg',
+      108,
+      77760,
+      9500,
+      519260,
+      'INR',
+      'Delivered',
+      '2026-09-12T09:30:00Z',
+      '2026-09-20',
+      'Chakan Industrial Zone, Pune, Maharashtra - 410501',
+      'Settled (Escrow Released)',
+      null,
+      null,
+      'TCI Freight',
+      'TCI-7740119',
+      null,
+      JSON.stringify([
+        { label: 'Order Placed', date: 'Sep 12, 09:30', completed: true },
+        { label: 'Confirmed & QC', date: 'Sep 13, 14:00', completed: true },
+        { label: 'Dispatched', date: 'Sep 15, 11:20', completed: true },
+        { label: 'Delivered', date: 'Sep 19, 16:40', completed: true },
+      ]),
+    ],
+    [
+      'ORD-2075',
+      'ORD-2075',
+      'MAT-102',
+      'Recycled PET Flakes (Hot Washed)',
+      'USR-SELLER-02',
+      'GreenCycle Materials',
+      'USR-BUYER-02',
+      'Nova Components Pvt Ltd',
+      6000,
+      'kg',
+      82,
+      88560,
+      11000,
+      591560,
+      'INR',
+      'Delivered',
+      '2026-09-16T11:15:00Z',
+      '2026-09-25',
+      'Chakan Industrial Zone, Pune, Maharashtra - 410501',
+      'Settled (Escrow Released)',
+      null,
+      null,
+      'Safexpress Freight',
+      'SFX-8812034',
+      null,
+      JSON.stringify([
+        { label: 'Order Placed', date: 'Sep 16, 11:15', completed: true },
+        { label: 'Confirmed & QC', date: 'Sep 17, 09:45', completed: true },
+        { label: 'Dispatched', date: 'Sep 19, 15:10', completed: true },
+        { label: 'Delivered', date: 'Sep 24, 13:05', completed: true },
+      ]),
+    ],
+    [
+      'ORD-2073',
+      'ORD-2073',
+      'MAT-103',
+      'Industrial Copper Sheets (Electrolytic 99.9%)',
+      'USR-SELLER-03',
+      'Bharat Non-Ferrous',
+      'USR-BUYER-02',
+      'Nova Components Pvt Ltd',
+      500,
+      'kg',
+      748,
+      67320,
+      8000,
+      449320,
+      'INR',
+      'Delivered',
+      '2026-09-08T08:40:00Z',
+      '2026-09-16',
+      'Chakan Industrial Zone, Pune, Maharashtra - 410501',
+      'Settled (Escrow Released)',
+      null,
+      null,
+      'VRL Logistics',
+      'VRL-3309124',
+      null,
+      JSON.stringify([
+        { label: 'Order Placed', date: 'Sep 08, 08:40', completed: true },
+        { label: 'Confirmed & QC', date: 'Sep 09, 10:15', completed: true },
+        { label: 'Dispatched', date: 'Sep 11, 17:00', completed: true },
+        { label: 'Delivered', date: 'Sep 15, 11:50', completed: true },
+      ]),
+    ],
+  ];
+
+  const feedbacks = [
+    [
+      'FB-901',
+      'ORD-2074',
+      'ORD-2074',
+      'MAT-101',
+      'HDPE Granules, Injection Grade',
+      'USR-BUYER-02',
+      'Nova Components Pvt Ltd',
+      'USR-SELLER-01',
+      'Atlas Polymers',
+      5,
+      'Consistent MFI 8.0 lot quality & zero moisture',
+      'All 160 palletized 25 kg bags arrived ahead of schedule with NABL Certificate of Analysis enclosed. Zero injection moulding rejects.',
+      JSON.stringify(['On-Time Delivery', 'Spec Compliant', 'Great Packaging']),
+      'Approved',
+      'Verified against COA upload and timely TCI delivery confirmation.',
+      'Anvi (anvi@admin.in)',
+      '2026-09-21T10:00:00Z',
+      '2026-09-20T09:15:00Z',
+    ],
+    [
+      'FB-902',
+      'ORD-2075',
+      'ORD-2075',
+      'MAT-102',
+      'Recycled PET Flakes (Hot Washed)',
+      'USR-BUYER-02',
+      'Nova Components Pvt Ltd',
+      'USR-SELLER-02',
+      'GreenCycle Materials',
+      5,
+      'Clean hot-washed rPET with ultra-low PVC',
+      'Very clear bottle-to-bottle flake grade and moisture tested below 0.7%. Responsive dispatch team kept waybills updated.',
+      JSON.stringify(['Spec Compliant', 'Responsive Support']),
+      'Approved',
+      'Approved after CPCB compliance batch check.',
+      'Anvi (anvi@admin.in)',
+      '2026-09-26T12:30:00Z',
+      '2026-09-25T14:20:00Z',
+    ],
+    [
+      'FB-903',
+      'ORD-2073',
+      'ORD-2073',
+      'MAT-103',
+      'Industrial Copper Sheets (Electrolytic 99.9%)',
+      'USR-BUYER-02',
+      'Nova Components Pvt Ltd',
+      'USR-SELLER-03',
+      'Bharat Non-Ferrous',
+      4,
+      'High conductivity sheets, minor pallet wrap delay',
+      'Copper purity and 100% IACS conductivity matched IS 191 spec with zero oxidation thanks to VCI lining. Carrier arrived one day later than estimated.',
+      JSON.stringify(['Spec Compliant', 'Great Packaging']),
+      'Pending Review',
+      null,
+      null,
+      null,
+      '2026-09-17T10:05:00Z',
+    ],
+  ];
+
+  await engine.withTransaction(async (tx) => {
+    for (const o of completedOrders) {
+      await tx.query(
+        `INSERT INTO orders (id, order_number, material_id, material_title, seller_id, seller_name, buyer_id, buyer_name, quantity, unit, unit_price, gst_amount, freight_amount, total_amount, currency, status, placed_at, expected_delivery, delivery_address, payment_status, rfq_ref, quotation_ref, carrier, tracking_number, dispute_reason, tracking_steps)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26::jsonb)
+         ON CONFLICT (id) DO NOTHING`,
+        o
+      );
+    }
+
+    for (const f of feedbacks) {
+      await tx.query(
+        `INSERT INTO seller_feedbacks (id, order_id, order_number, material_id, material_title, buyer_id, buyer_name, seller_id, seller_name, rating, title, comment, tags, status, admin_note, reviewed_by, reviewed_at, created_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15,$16,$17,$18)
+         ON CONFLICT (order_id) DO NOTHING`,
+        f
+      );
+    }
+  });
 }
