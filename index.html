@@ -1,115 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>TradeLink Features</title>
-        <link rel="stylesheet" href="./css/shared.css">
-        <link rel="stylesheet" href="./css/home.css">
-        <link rel="stylesheet" href="./css/materials.css">
-        <link rel="stylesheet" href="./css/create-rfq.css">
-        <link rel="stylesheet" href="./css/messages.css">
-        <link rel="stylesheet" href="./css/submit-quotation.css">
-    </head>
-    <body>
-        <header class="nav">
-            <a class="logo" href="index.html">
-                <span class="logo-mark">TL</span>TradeLink
-            </a>
-            <nav class="nav-links">
-                <a class="active" href="index.html">All Features</a>
-                <a href="features/02-marketplace.html">Marketplace</a>
-                <a href="features/04-buyer-dashboard.html">Buyer</a>
-                <a href="features/07-seller-dashboard.html">Seller</a>
-                <a href="features/12-admin-dashboard.html">Admin</a>
-            </nav>
-            <select onchange="setRole(this.value)" aria-label="Demo role">
-                <option>buyer</option>
-                <option>seller</option>
-                <option>admin</option>
-                <option>visitor</option>
-            </select>
-        </header>
-
-        <main class="container">
-            <div class="page-head">
-                <div>
-                    <div class="breadcrumb">TradeLink / Feature directory</div>
-                    <h1>All TradeLink Features</h1>
-                    <p>Open any completed marketplace workflow from one central entry point.</p>
-                </div>
-                <a class="btn primary" href="features/01-home.html">Open Home Experience</a>
-            </div>
-
-            <section class="card pad">
-                <div class="grid cols-3">
-                    <a class="card pad" href="features/01-home.html">
-                        <span class="badge blue">01</span>
-                        <h3>Landing Page</h3>
-                        <p class="muted">Discover TradeLink and begin sourcing.</p>
-                    </a>
-                    <a class="card pad" href="features/02-marketplace.html">
-                        <span class="badge blue">02</span>
-                        <h3>Marketplace</h3>
-                        <p class="muted">Browse raw materials and supplier listings.</p>
-                    </a>
-                    <a class="card pad" href="features/03-material-detail.html">
-                        <span class="badge blue">03</span>
-                        <h3>Material Detail</h3>
-                        <p class="muted">Review specifications, pricing, and supplier details.</p>
-                    </a>
-                    <a class="card pad" href="features/04-buyer-dashboard.html">
-                        <span class="badge green">04</span>
-                        <h3>Buyer Dashboard</h3>
-                        <p class="muted">Manage purchasing activity and saved materials.</p>
-                    </a>
-                    <a class="card pad" href="features/05-create-rfq.html">
-                        <span class="badge green">05</span>
-                        <h3>Create RFQ</h3>
-                        <p class="muted">Request quotations from qualified suppliers.</p>
-                    </a>
-                    <a class="card pad" href="features/06-rfq-details.html">
-                        <span class="badge green">06</span>
-                        <h3>RFQ Details</h3>
-                        <p class="muted">Compare quotations and select an offer.</p>
-                    </a>
-                    <a class="card pad" href="features/07-seller-dashboard.html">
-                        <span class="badge amber">07</span>
-                        <h3>Seller Dashboard</h3>
-                        <p class="muted">Track listings, quotations, and seller activity.</p>
-                    </a>
-                    <a class="card pad" href="features/08-seller-listings.html">
-                        <span class="badge amber">08</span>
-                        <h3>Seller Listings</h3>
-                        <p class="muted">Manage products and availability.</p>
-                    </a>
-                    <a class="card pad" href="features/09-orders.html">
-                        <span class="badge amber">09</span>
-                        <h3>Orders</h3>
-                        <p class="muted">Review order status and fulfillment details.</p>
-                    </a>
-                    <a class="card pad" href="features/10-messages.html">
-                        <span class="badge blue">10</span>
-                        <h3>Messages</h3>
-                        <p class="muted">Communicate with buyers and suppliers.</p>
-                    </a>
-                    <a class="card pad" href="features/11-submit-quotation.html">
-                        <span class="badge blue">11</span>
-                        <h3>Submit Quotation</h3>
-                        <p class="muted">Respond to buyer requirements with an offer.</p>
-                    </a>
-                    <a class="card pad" href="features/12-admin-dashboard.html">
-                        <span class="badge amber">12</span>
-                        <h3>Admin Dashboard</h3>
-                        <p class="muted">Monitor users, listings, and platform activity.</p>
-                    </a>
-                </div>
-            </section>
-        </main>
-
-        <footer class="footer">
-            TradeLink · Frontend-only academic demonstration · Mock data and local interactions
-        </footer>
-        <script src="js/shared.js"></script>
-    </body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TradeLink — B2B Raw Material E-Commerce & RFQ Procurement Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231769e0'/><text x='50' y='65' font-size='48' font-weight='800' fill='white' font-family='sans-serif' text-anchor='middle'>TL</text></svg>" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>
